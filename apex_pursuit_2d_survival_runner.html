@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster PURSUIT — Realistic 2D Survival Runner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      background: #06080c;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-left, .hud-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hearts {
+      display: flex;
+      gap: 6px;
+      font-size: 24px;
+      filter: drop-shadow(0 2px 6px rgba(220, 38, 38, 0.6));
+    }
+    .heart.lost {
+      opacity: 0.2;
+      filter: grayscale(1);
+    }
+    .slots {
+      display: flex;
+      gap: 12px;
+    }
+    .slot {
+      width: 124px;
+      padding: 8px 12px;
+      background: rgba(10, 15, 26, 0.85);
+      border: 2px solid #334155;
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      transition: all 0.15s ease;
+    }
+    .slot.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+      transform: translateY(-2px);
+    }
+    .slot-key {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .slot-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+    .slot-ammo {
+      font-size: 11px;
+      color: #38bdf8;
+      margin-top: 2px;
+    }
+    .stats-box {
+      background: rgba(10, 15, 26, 0.85);
+      border: 1px solid #1e293b;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-align: right;
+      backdrop-filter: blur(8px);
+    }
+    .stat-row {
+      font-size: 14px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    .stat-row span {
+      color: #38bdf8;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    #trap-prompt {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(185, 28, 28, 0.94);
+      color: #fff;
+      font-weight: 900;
+      font-size: 19px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.85);
+      display: none;
+      pointer-events: none;
+      z-index: 15;
+      animation: pulse 0.3s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: translate(-50%, -50%) scale(0.96); }
+      to { transform: translate(-50%, -50%) scale(1.05); }
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(10, 15, 28, 0.84), rgba(4, 6, 11, 0.97));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      pointer-events: auto;
+      text-align: center;
+      padding: 24px;
+    }
+    .overlay.hidden {
+      display: none !important;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #f8fafc, #38bdf8, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #94a3b8;
+      max-width: 560px;
+      font-size: 16px;
+      line-height: 1.5;
+      margin-bottom: 26px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(200px, 1fr));
+      gap: 10px 20px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid #334155;
+      padding: 16px 24px;
+      border-radius: 14px;
+      margin-bottom: 28px;
+      text-align: left;
+      font-size: 14px;
+    }
+    .key-badge {
+      display: inline-block;
+      background: #090d16;
+      border: 1px solid #475569;
+      color: #38bdf8;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      font-size: 12px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      color: #fff;
+      border: none;
+      padding: 16px 44px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(29, 78, 216, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      pointer-events: auto;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(56, 189, 248, 0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-left">
+      <div class="hearts" id="hearts-container"></div>
+      <div class="slots">
+        <div class="slot active" id="slot-0">
+          <div class="slot-key">[1] SLOT 1</div>
+          <div class="slot-name" id="slot-0-name">Katana</div>
+          <div class="slot-ammo" id="slot-0-ammo">∞ Melee</div>
+        </div>
+        <div class="slot" id="slot-1">
+          <div class="slot-key">[2] SLOT 2</div>
+          <div class="slot-name" id="slot-1-name">Empty</div>
+          <div class="slot-ammo" id="slot-1-ammo">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="stats-box">
+        <div class="stat-row">THREAT LEVEL: <span id="hud-level">1</span></div>
+        <div class="stat-row">DISTANCE: <span id="hud-dist">0m</span></div>
+        <div class="stat-row">KILLS: <span id="hud-kills">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="trap-prompt">TRAPPED! MASH [W] TO BREAK FREE!</div>
+
+  <div class="overlay" id="start-screen">
+    <h1>Monster PURSUIT</h1>
+    <p class="subtitle">
+      Sprint through a storm-ravaged highway as an unstoppable biomechanical apex predator hunts you down. Jump barricades, slide under hazards, and eliminate zombies &amp; xenomorphs with realistic weaponry.
+    </p>
+    <div class="controls-grid">
+      <div><span class="key-badge">W</span> Jump / Escape Bear Trap</div>
+      <div><span class="key-badge">S</span> Tactical Slide / Fast Drop</div>
+      <div><span class="key-badge">A / D</span> Sprint Left / Right</div>
+      <div><span class="key-badge">SPACE</span> Strike / Fire Weapon</div>
+      <div><span class="key-badge">1 / 2</span> Switch Weapon Slot</div>
+      <div><span class="key-badge">DROPS</span> Collect Weapons &amp; Meds</div>
+    </div>
+    <button type="button" class="btn" id="start-btn">START RUN</button>
+  </div>
+
+  <div class="overlay hidden" id="gameover-screen">
+    <h1>OVERRUN</h1>
+    <p class="subtitle" id="death-reason">The APEX Behemoth caught up to you.</p>
+    <div class="controls-grid" style="grid-template-columns: repeat(3, 1fr); text-align: center;">
+      <div><div style="color:#94a3b8;font-size:12px;">DISTANCE</div><strong id="final-dist" style="font-size:22px;color:#38bdf8;">0m</strong></div>
+      <div><div style="color:#94a3b8;font-size:12px;">KILLS</div><strong id="final-kills" style="font-size:22px;color:#ef4444;">0</strong></div>
+      <div><div style="color:#94a3b8;font-size:12px;">LEVEL</div><strong id="final-level" style="font-size:22px;color:#eab308;">1</strong></div>
+    </div>
+    <button type="button" class="btn" id="restart-btn">RUN AGAIN</button>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const startScreen = document.getElementById('start-screen');
+      const gameoverScreen = document.getElementById('gameover-screen');
+      const startBtn = document.getElementById('start-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const trapPrompt = document.getElementById('trap-prompt');
+
+      let W = (canvas.width = window.innerWidth);
+      let H = (canvas.height = window.innerHeight);
+      let groundY = H - 115;
+
+      window.addEventListener('resize', () => {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+        groundY = H - 115;
+      });
+
+      // Audio Synthesizer
+      let audioCtx = null;
+      function playSound(type) {
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) audioCtx = new AudioContext();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          const now = audioCtx.currentTime;
+
+          if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(170, now);
+            osc.frequency.exponentialRampToValueAtTime(380, now + 0.14);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'sword') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.13);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (type === 'pistol') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(680, now);
+            osc.frequency.exponentialRampToValueAtTime(85, now + 0.09);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (type === 'bow') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(510, now);
+            osc.frequency.exponentialRampToValueAtTime(210, now + 0.11);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } else if (type === 'hit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(135, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } else if (type === 'pickup') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(460, now);
+            osc.frequency.setValueAtTime(690, now + 0.07);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.18);
+          }
+        } catch (e) {}
+      }
+
+      let state = 'MENU';
+      let lastTime = 0;
+      let distance = 0;
+      let kills = 0;
+      let level = 1;
+      let baseSpeed = 370;
+      let shakeTime = 0;
+
+      const keys = {};
+
+      const WEAPONS = {
+        sword: { id: 'sword', name: 'Katana', ammo: Infinity, cooldown: 0.28, color: '#cbd5e1' },
+        pistol: { id: 'pistol', name: '9mm Pistol', ammo: 14, cooldown: 0.22, color: '#facc15' },
+        bow: { id: 'bow', name: 'Recurve Bow', ammo: 10, cooldown: 0.35, color: '#4ade80' }
+      };
+
+      // Rain particles for realism
+      const rain = Array.from({ length: 90 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        len: 12 + Math.random() * 14,
+        speed: 650 + Math.random() * 350
+      }));
+
+      let player = {};
+      let monster = {};
+      let obstacles = [];
+      let enemies = [];
+      let pickups = [];
+      let projectiles = [];
+      let particles = [];
+      let slashEffects = [];
+      let muzzleFlashes = [];
+      let spawnTimers = { obstacle: 0, enemy: 0, pickup: 0 };
+
+      function resetGame() {
+        distance = 0;
+        kills = 0;
+        level = 1;
+        baseSpeed = 370;
+        shakeTime = 0;
+
+        player = {
+          x: Math.min(370, W * 0.33),
+          y: groundY - 74,
+          w: 32,
+          h: 74,
+          vy: 0,
+          grounded: true,
+          sliding: false,
+          slideTimer: 0,
+          hp: 5,
+          maxHp: 5,
+          invuln: 0,
+          trapped: 0,
+          attackCooldown: 0,
+          attackAnim: 0,
+          activeSlot: 0,
+          slots: [{ ...WEAPONS.sword }, null],
+          runCycle: 0
+        };
+
+        monster = {
+          x: 65,
+          targetX: 70,
+          w: 130,
+          h: 165,
+          anim: 0
+        };
+
+        obstacles = [];
+        enemies = [];
+        pickups = [];
+        projectiles = [];
+        particles = [];
+        slashEffects = [];
+        muzzleFlashes = [];
+        spawnTimers = { obstacle: 1.2, enemy: 1.8, pickup: 2.8 };
+
+        updateHUD();
+      }
+
+      function startGame() {
+        resetGame();
+        state = 'PLAYING';
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        trapPrompt.style.display = 'none';
+        lastTime = performance.now();
+      }
+
+      function endGame(reason) {
+        state = 'GAMEOVER';
+        trapPrompt.style.display = 'none';
+        document.getElementById('death-reason').textContent = reason;
+        document.getElementById('final-dist').textContent = Math.floor(distance) + 'm';
+        document.getElementById('final-kills').textContent = kills;
+        document.getElementById('final-level').textContent = level;
+        gameoverScreen.classList.remove('hidden');
+      }
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+          e.preventDefault();
+        }
+        if (state !== 'PLAYING' && (code === 'Enter' || code === 'Space')) {
+          startGame();
+          return;
+        }
+        if (state !== 'PLAYING') return;
+
+        if ((code === 'KeyW' || code === 'ArrowUp') && !keys[code]) {
+          if (player.trapped > 0) {
+            player.trapped = Math.max(0, player.trapped - 0.35);
+            spawnParticles(player.x + 16, groundY - 10, '#facc15', 7);
+            playSound('jump');
+          } else if (player.grounded) {
+            player.vy = -740;
+            player.grounded = false;
+            player.sliding = false;
+            playSound('jump');
+            spawnParticles(player.x + 16, groundY, '#94a3b8', 8);
+          }
+        }
+
+        if ((code === 'KeyS' || code === 'ArrowDown') && !keys[code]) {
+          if (!player.grounded) {
+            player.vy = 820;
+          } else if (!player.sliding) {
+            player.sliding = true;
+            player.slideTimer = 0.58;
+          }
+        }
+
+        if (code === 'Digit1') {
+          player.activeSlot = 0;
+          updateHUD();
+        }
+        if (code === 'Digit2') {
+          player.activeSlot = 1;
+          updateHUD();
+        }
+
+        if (code === 'Space' && !keys[code]) {
+          useWeapon();
+        }
+
+        keys[code] = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      function useWeapon() {
+        if (player.attackCooldown > 0) return;
+        const weapon = player.slots[player.activeSlot];
+        if (!weapon) return;
+
+        player.attackCooldown = weapon.cooldown;
+        player.attackAnim = 0.18;
+
+        const handX = player.x + 26;
+        const handY = player.y + (player.sliding ? 18 : 30);
+
+        if (weapon.id === 'sword') {
+          playSound('sword');
+          slashEffects.push({ x: handX + 12, y: handY, timer: 0.18 });
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const en = enemies[i];
+            if (en.x < player.x + 145 && en.x + en.w > player.x - 10) {
+              damageEnemy(i, 2);
+            }
+          }
+        } else if (weapon.id === 'pistol') {
+          playSound('pistol');
+          muzzleFlashes.push({ x: handX + 22, y: handY - 3, timer: 0.06 });
+          projectiles.push({
+            type: 'bullet',
+            x: handX + 20,
+            y: handY - 4,
+            vx: 1250,
+            w: 18,
+            h: 3,
+            damage: 1,
+            pierce: false
+          });
+          consumeAmmo();
+        } else if (weapon.id === 'bow') {
+          playSound('bow');
+          projectiles.push({
+            type: 'arrow',
+            x: handX + 18,
+            y: handY - 2,
+            vx: 980,
+            w: 36,
+            h: 3,
+            damage: 2,
+            pierce: true
+          });
+          consumeAmmo();
+        }
+      }
+
+      function consumeAmmo() {
+        const w = player.slots[player.activeSlot];
+        if (!w || w.ammo === Infinity) return;
+        w.ammo--;
+        if (w.ammo <= 0) {
+          player.slots[player.activeSlot] = null;
+          if (player.activeSlot === 1 && player.slots[0]) {
+            player.activeSlot = 0;
+          }
+        }
+        updateHUD();
+      }
+
+      function damageEnemy(index, dmg) {
+        const en = enemies[index];
+        en.hp -= dmg;
+        en.flash = 0.12;
+        spawnParticles(en.x + en.w / 2, en.y + en.h / 2, en.type === 'alien' ? '#22c55e' : '#991b1b', 14);
+        if (en.hp <= 0) {
+          kills++;
+          enemies.splice(index, 1);
+          updateHUD();
+        }
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 340,
+            vy: (Math.random() - 0.85) * 310,
+            size: 2.5 + Math.random() * 4,
+            color,
+            life: 0.35 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function updateHUD() {
+        const heartsEl = document.getElementById('hearts-container');
+        heartsEl.innerHTML = '';
+        for (let i = 0; i < player.maxHp; i++) {
+          const span = document.createElement('span');
+          span.className = 'heart' + (i >= player.hp ? ' lost' : '');
+          span.textContent = '❤️';
+          heartsEl.appendChild(span);
+        }
+
+        for (let s = 0; s < 2; s++) {
+          const slotEl = document.getElementById('slot-' + s);
+          const nameEl = document.getElementById('slot-' + s + '-name');
+          const ammoEl = document.getElementById('slot-' + s + '-ammo');
+          const item = player.slots[s];
+
+          slotEl.classList.toggle('active', player.activeSlot === s);
+          if (item) {
+            nameEl.textContent = item.name;
+            ammoEl.textContent = item.ammo === Infinity ? '∞ Melee' : item.ammo + ' Rounds';
+          } else {
+            nameEl.textContent = 'Empty';
+            ammoEl.textContent = '—';
+          }
+        }
+
+        document.getElementById('hud-level').textContent = level;
+        document.getElementById('hud-dist').textContent = Math.floor(distance) + 'm';
+        document.getElementById('hud-kills').textContent = kills;
+      }
+
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function update(dt) {
+        // Rain update always runs for atmosphere
+        for (let r of rain) {
+          r.x -= r.speed * 0.35 * dt;
+          r.y += r.speed * dt;
+          if (r.y > H) { r.y = -20; r.x = Math.random() * W; }
+          if (r.x < 0) r.x += W;
+        }
+
+        if (state !== 'PLAYING') return;
+
+        distance += (baseSpeed * dt) / 28;
+        level = 1 + Math.floor(distance / 120);
+        const worldSpeed = baseSpeed + Math.min(350, (level - 1) * 32);
+
+        if (shakeTime > 0) shakeTime -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+        if (player.attackCooldown > 0) player.attackCooldown -= dt;
+        if (player.attackAnim > 0) player.attackAnim -= dt;
+
+        if (player.sliding) {
+          player.slideTimer -= dt;
+          if (player.slideTimer <= 0) player.sliding = false;
+        }
+        player.h = player.sliding ? 38 : 74;
+        if (player.grounded) {
+          player.y = groundY - player.h;
+        }
+
+        let moveDir = 0;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveDir -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveDir += 1;
+
+        if (player.trapped > 0) {
+          player.trapped -= dt;
+          trapPrompt.style.display = 'block';
+          player.x -= worldSpeed * 0.55 * dt;
+        } else {
+          trapPrompt.style.display = 'none';
+          player.x += moveDir * 300 * dt;
+          const anchorX = Math.min(390, W * 0.34);
+          if (moveDir === 0) {
+            player.x += (anchorX - player.x) * 1.8 * dt;
+          }
+        }
+
+        player.x = Math.max(monster.x + monster.w - 28, Math.min(W * 0.65, player.x));
+
+        if (!player.grounded) {
+          player.vy += 1900 * dt;
+          player.y += player.vy * dt;
+          if (player.y >= groundY - player.h) {
+            player.y = groundY - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        }
+
+        player.runCycle += dt * (worldSpeed * 0.036);
+
+        monster.anim += dt * 8.5;
+        const dangerOffset = player.hp <= 2 ? 38 : 0;
+        monster.targetX = 50 + dangerOffset + Math.sin(monster.anim * 0.45) * 14;
+        monster.x += (monster.targetX - monster.x) * 3 * dt;
+
+        if (player.x <= monster.x + monster.w - 22) {
+          playSound('hit');
+          endGame('The Apex Behemoth caught you!');
+          return;
+        }
+
+        // Spawn Obstacles
+        spawnTimers.obstacle -= dt;
+        if (spawnTimers.obstacle <= 0) {
+          const r = Math.random();
+          if (r < 0.45) {
+            obstacles.push({ type: 'barrier', x: W + 60, y: groundY - 48, w: 42, h: 48 });
+          } else if (r < 0.78) {
+            obstacles.push({ type: 'trap', x: W + 60, y: groundY - 14, w: 48, h: 14, triggered: false });
+          } else {
+            obstacles.push({ type: 'beam', x: W + 60, y: groundY - 102, w: 62, h: 52 });
+          }
+          spawnTimers.obstacle = Math.max(0.95, 2.2 - level * 0.11) + Math.random() * 0.7;
+        }
+
+        // Spawn Enemies
+        spawnTimers.enemy -= dt;
+        if (spawnTimers.enemy <= 0) {
+          const isAlien = level >= 2 && Math.random() < Math.min(0.6, 0.25 + level * 0.06);
+          enemies.push({
+            type: isAlien ? 'alien' : 'zombie',
+            x: W + 80,
+            y: groundY - (isAlien ? 68 : 72),
+            w: 34,
+            h: isAlien ? 68 : 72,
+            hp: isAlien ? 2 : 1,
+            speed: isAlien ? 155 + level * 12 : 75 + level * 8,
+            flash: 0,
+            anim: Math.random() * 6
+          });
+          spawnTimers.enemy = Math.max(1.1, 2.6 - level * 0.14) + Math.random() * 0.9;
+        }
+
+        // Spawn Pickups
+        spawnTimers.pickup -= dt;
+        if (spawnTimers.pickup <= 0) {
+          const pool = ['heart', 'pistol', 'bow', 'pistol', 'sword'];
+          const kind = pool[Math.floor(Math.random() * pool.length)];
+          pickups.push({
+            kind,
+            x: W + 60,
+            y: groundY - (Math.random() < 0.4 ? 120 : 44),
+            w: 36,
+            h: 30,
+            bob: 0
+          });
+          spawnTimers.pickup = 3.8 + Math.random() * 2.4;
+        }
+
+        // Update Obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          ob.x -= worldSpeed * dt;
+          if (rectsOverlap(player, ob)) {
+            if (ob.type === 'trap' && !ob.triggered) {
+              ob.triggered = true;
+              player.trapped = 1.6;
+              shakeTime = 0.2;
+              playSound('hit');
+              spawnParticles(ob.x + 24, groundY - 8, '#facc15', 14);
+            } else if (ob.type === 'barrier' || ob.type === 'beam') {
+              player.x -= 28;
+              if (player.invuln <= 0) takeDamage(1);
+            }
+          }
+          if (ob.x + ob.w < -100) obstacles.splice(i, 1);
+        }
+
+        // Update Enemies
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          en.x -= (worldSpeed + en.speed) * dt;
+          en.anim += dt * 9;
+          if (en.flash > 0) en.flash -= dt;
+
+          if (rectsOverlap(player, en)) {
+            player.x -= 35;
+            if (player.invuln <= 0) takeDamage(1);
+            enemies.splice(i, 1);
+            continue;
+          }
+          if (en.x + en.w < -100) enemies.splice(i, 1);
+        }
+
+        // Update Pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const pk = pickups[i];
+          pk.x -= worldSpeed * dt;
+          pk.bob += dt * 5;
+
+          if (rectsOverlap(player, pk)) {
+            playSound('pickup');
+            spawnParticles(pk.x + 18, pk.y + 15, '#38bdf8', 12);
+
+            if (pk.kind === 'heart') {
+              player.hp = Math.min(player.maxHp, player.hp + 1);
+            } else {
+              const template = { ...WEAPONS[pk.kind] };
+              if (!player.slots[0]) {
+                player.slots[0] = template;
+                player.activeSlot = 0;
+              } else if (!player.slots[1]) {
+                player.slots[1] = template;
+                player.activeSlot = 1;
+              } else if (player.slots[player.activeSlot]?.id === template.id) {
+                player.slots[player.activeSlot].ammo = template.ammo;
+              } else {
+                player.slots[player.activeSlot] = template;
+              }
+            }
+            updateHUD();
+            pickups.splice(i, 1);
+            continue;
+          }
+          if (pk.x + pk.w < -80) pickups.splice(i, 1);
+        }
+
+        // Update Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i];
+          pr.x += pr.vx * dt;
+          let hit = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            if (rectsOverlap(pr, enemies[j])) {
+              damageEnemy(j, pr.damage);
+              hit = true;
+              if (!pr.pierce) break;
+            }
+          }
+          if ((hit && !pr.pierce) || pr.x > W + 100) {
+            projectiles.splice(i, 1);
+          }
+        }
+
+        for (let i = slashEffects.length - 1; i >= 0; i--) {
+          slashEffects[i].timer -= dt;
+          if (slashEffects[i].timer <= 0) slashEffects.splice(i, 1);
+        }
+        for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+          muzzleFlashes[i].timer -= dt;
+          if (muzzleFlashes[i].timer <= 0) muzzleFlashes.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 650 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (Math.floor(distance) % 2 === 0) {
+          document.getElementById('hud-dist').textContent = Math.floor(distance) + 'm';
+          document.getElementById('hud-level').textContent = level;
+        }
+      }
+
+      function takeDamage(amount) {
+        player.hp -= amount;
+        player.invuln = 1.0;
+        shakeTime = 0.25;
+        playSound('hit');
+        spawnParticles(player.x + 16, player.y + 34, '#dc2626', 16);
+        updateHUD();
+        if (player.hp <= 0) {
+          endGame('You succumbed to your wounds!');
+        }
+      }
+
+      // ================= REALISTIC DRAWING HELPERS =================
+
+      function drawWeaponModel(ctx, type, x, y, scale = 1, angle = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        if (type === 'pistol') {
+          // Tactical 9mm Semi-Auto Pistol
+          // Grip
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(-4, 0);
+          ctx.lineTo(4, 0);
+          ctx.lineTo(2, 12);
+          ctx.lineTo(-6, 12);
+          ctx.closePath();
+          ctx.fill();
+          // Trigger guard
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(2, 0, 5, 5);
+          // Slide & Barrel
+          const metalGrad = ctx.createLinearGradient(0, -6, 0, 1);
+          metalGrad.addColorStop(0, '#94a3b8');
+          metalGrad.addColorStop(0.5, '#475569');
+          metalGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = metalGrad;
+          ctx.fillRect(-5, -6, 24, 6);
+          // Muzzle tip & sights
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(19, -5, 2, 4);
+          ctx.fillRect(-4, -8, 2, 2);
+          ctx.fillRect(16, -8, 2, 2);
+        } else if (type === 'sword') {
+          // Steel Katana with Wrapped Hilt & Tsuba Guard
+          // Hilt (Tsuka)
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(-12, -2, 12, 4);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-12, -2, 12, 4);
+          // Guard (Tsuba)
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(0, -5, 3, 10);
+          // Curved Steel Blade
+          const bladeGrad = ctx.createLinearGradient(3, -3, 3, 3);
+          bladeGrad.addColorStop(0, '#f8fafc');
+          bladeGrad.addColorStop(0.6, '#94a3b8');
+          bladeGrad.addColorStop(1, '#475569');
+          ctx.fillStyle = bladeGrad;
+          ctx.beginPath();
+          ctx.moveTo(3, -2.5);
+          ctx.quadraticCurveTo(22, -3.5, 42, -5.5);
+          ctx.lineTo(37, 1.5);
+          ctx.quadraticCurveTo(20, 2, 3, 2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (type === 'bow') {
+          // Compound / Recurve Hunting Bow
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(-2, -22);
+          ctx.quadraticCurveTo(14, -10, 8, 0);
+          ctx.quadraticCurveTo(14, 10, -2, 22);
+          ctx.stroke();
+
+          // Riser grip
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(7, -6);
+          ctx.lineTo(7, 6);
+          ctx.stroke();
+
+          // Bowstring
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-2, -22);
+          ctx.lineTo(-2, 22);
+          ctx.stroke();
+
+          // Nocked Arrow
+          ctx.strokeStyle = '#a16207';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-4, 0);
+          ctx.lineTo(22, 0);
+          ctx.stroke();
+          // Steel Broadhead
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(26, 0);
+          ctx.lineTo(20, -3);
+          ctx.lineTo(20, 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawHumanPlayer(p) {
+        if (p.invuln > 0 && Math.floor(p.invuln * 16) % 2 === 0) return;
+
+        ctx.save();
+        const cx = p.x + p.w / 2;
+        const bottomY = p.y + p.h;
+
+        // Ground shadow
+        if (p.grounded) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(cx, groundY + 2, 22, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (p.sliding) {
+          // Tactical Low Slide Pose
+          ctx.translate(cx, bottomY - 14);
+          ctx.rotate(-0.35);
+
+          // Extended Legs
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-6, 4);
+          ctx.lineTo(24, 8);
+          ctx.stroke();
+
+          // Tactical Boots
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(21, 3, 9, 7);
+
+          // Torso (Jacket)
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.roundRect(-22, -6, 22, 13, 5);
+          ctx.fill();
+
+          // Head & Hair
+          ctx.fillStyle = '#eab38f';
+          ctx.beginPath();
+          ctx.arc(-26, -4, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.arc(-27, -6, 7.5, Math.PI * 0.8, Math.PI * 2.1);
+          ctx.fill();
+
+          // Held Weapon
+          const activeW = p.slots[p.activeSlot];
+          if (activeW) {
+            drawWeaponModel(ctx, activeW.id, 6, -4, 1, 0.35);
+          }
+          ctx.restore();
+          return;
+        }
+
+        // Standing / Running Articulated Human
+        const stride = p.grounded ? Math.sin(p.runCycle) : 0.65;
+        const bob = p.grounded ? Math.abs(Math.cos(p.runCycle)) * 4 : 0;
+        const hipX = cx;
+        const hipY = bottomY - 32 + bob;
+        const shoulderX = cx + 2;
+        const shoulderY = hipY - 24;
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Helper for articulated limb
+        function drawLimb(x1, y1, angle1, len1, angle2, len2, color, width) {
+          const kx = x1 + Math.sin(angle1) * len1;
+          const ky = y1 + Math.cos(angle1) * len1;
+          const fx = kx + Math.sin(angle1 + angle2) * len2;
+          const fy = ky + Math.cos(angle1 + angle2) * len2;
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(kx, ky);
+          ctx.lineTo(fx, fy);
+          ctx.stroke();
+          return { x: fx, y: fy };
+        }
+
+        // Back Arm
+        drawLimb(shoulderX, shoulderY, -stride * 0.75, 13, 0.6, 12, '#9a6b4c', 5.5);
+
+        // Back Leg (Cargo Pants)
+        const backFoot = drawLimb(hipX, hipY, -stride * 0.85, 16, -Math.max(0, -stride) * 0.9 - 0.2, 16, '#1e293b', 7.5);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(backFoot.x - 3, backFoot.y - 2, 9, 5);
+
+        // Torso (Tactical Jacket + Backpack)
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(hipX - 13, shoulderY + 2, 8, 20, 3);
+        ctx.fill();
+
+        const torsoGrad = ctx.createLinearGradient(hipX - 8, shoulderY, hipX + 9, hipY);
+        torsoGrad.addColorStop(0, '#334155');
+        torsoGrad.addColorStop(1, '#475569');
+        ctx.fillStyle = torsoGrad;
+        ctx.beginPath();
+        ctx.roundRect(hipX - 7, shoulderY - 2, 16, 27, 5);
+        ctx.fill();
+
+        // Front Leg
+        const frontFoot = drawLimb(hipX, hipY, stride * 0.85, 16, -Math.max(0, stride) * 0.9 - 0.2, 16, '#334155', 7.5);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(frontFoot.x - 3, frontFoot.y - 2, 9, 5);
+
+        // Head & Neck
+        ctx.fillStyle = '#d49a73';
+        ctx.fillRect(shoulderX - 2, shoulderY - 6, 5, 6);
+        ctx.fillStyle = '#eab38f';
+        ctx.beginPath();
+        ctx.arc(shoulderX + 2, shoulderY - 12, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair & Eye detail
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath();
+        ctx.arc(shoulderX + 1, shoulderY - 14, 8.2, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(shoulderX + 6, shoulderY - 13, 2.5, 2);
+
+        // Front Arm + Equipped Weapon
+        const activeW = p.slots[p.activeSlot];
+        let armAngle = stride * 0.55;
+        let foreAngle = 0.75;
+        let weaponAngle = 0;
+
+        if (activeW) {
+          if (activeW.id === 'pistol' || activeW.id === 'bow') {
+            armAngle = 1.25;
+            foreAngle = 0.3;
+            weaponAngle = 0;
+          } else if (activeW.id === 'sword') {
+            armAngle = p.attackAnim > 0 ? 1.45 : 0.45;
+            foreAngle = p.attackAnim > 0 ? 0.1 : 0.85;
+            weaponAngle = p.attackAnim > 0 ? 0.25 : -0.45;
+          }
+        }
+
+        const frontHand = drawLimb(shoulderX, shoulderY + 1, armAngle, 13, foreAngle, 12, '#eab38f', 5.5);
+        if (activeW) {
+          drawWeaponModel(ctx, activeW.id, frontHand.x, frontHand.y, 1, weaponAngle);
+        }
+
+        ctx.restore();
+      }
+
+      function drawEnemy(en) {
+        ctx.save();
+        const cx = en.x + en.w / 2;
+        const bottomY = en.y + en.h;
+        const step = Math.sin(en.anim) * 0.5;
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY + 2, 18, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (en.flash > 0) {
+          ctx.filter = 'brightness(3)';
+        }
+
+        if (en.type === 'zombie') {
+          // Shambling Decayed Humanoid Zombie
+          ctx.strokeStyle = '#3f6212';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          // Legs
+          ctx.beginPath();
+          ctx.moveTo(cx, bottomY - 30);
+          ctx.lineTo(cx - 8 + step * 10, bottomY);
+          ctx.moveTo(cx, bottomY - 30);
+          ctx.lineTo(cx + 8 - step * 10, bottomY);
+          ctx.stroke();
+
+          // Tattered Coat Torso
+          ctx.fillStyle = '#365314';
+          ctx.beginPath();
+          ctx.roundRect(cx - 9, bottomY - 56, 18, 28, 4);
+          ctx.fill();
+
+          // Outstretched Zombie Arms
+          ctx.strokeStyle = '#65a30d';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, bottomY - 50);
+          ctx.lineTo(cx - 22, bottomY - 46 + Math.sin(en.anim) * 3);
+          ctx.stroke();
+
+          // Head
+          ctx.fillStyle = '#84cc16';
+          ctx.beginPath();
+          ctx.arc(cx - 3, bottomY - 63, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(cx - 8, bottomY - 65, 3, 2.5);
+        } else {
+          // Sleek Biomechanical Xenomorph Alien
+          // Segmented Tail
+          ctx.strokeStyle = '#064e3b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + 6, bottomY - 28);
+          ctx.quadraticCurveTo(cx + 26, bottomY - 40 + Math.sin(en.anim) * 8, cx + 32, bottomY - 22);
+          ctx.stroke();
+
+          // Digitigrade Legs
+          ctx.strokeStyle = '#047857';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(cx, bottomY - 28);
+          ctx.lineTo(cx - 10 + step * 12, bottomY);
+          ctx.moveTo(cx, bottomY - 28);
+          ctx.lineTo(cx + 10 - step * 12, bottomY);
+          ctx.stroke();
+
+          // Exoskeleton Torso
+          ctx.fillStyle = '#065f46';
+          ctx.beginPath();
+          ctx.ellipse(cx - 2, bottomY - 42, 9, 16, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Elongated Alien Skull
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.ellipse(cx - 6, bottomY - 60, 13, 6, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing Crimson Visor/Eye
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(cx - 13, bottomY - 59, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawChaserMonster(m) {
+        ctx.save();
+        const stride = Math.sin(m.anim);
+        const bob = Math.abs(Math.cos(m.anim)) * 10;
+        const baseX = m.x + m.w * 0.5;
+        const baseY = groundY;
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(baseX, groundY + 4, 72, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Massive Muscular Legs
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(baseX - 15, baseY - 65 + bob);
+        ctx.lineTo(baseX - 30 + stride * 24, baseY - 4);
+        ctx.moveTo(baseX + 15, baseY - 65 + bob);
+        ctx.lineTo(baseX + 25 - stride * 24, baseY - 4);
+        ctx.stroke();
+
+        // Hulking Hunched Torso with Dorsal Spines
+        const bodyGrad = ctx.createLinearGradient(m.x, baseY - 165, m.x + m.w, baseY - 50);
+        bodyGrad.addColorStop(0, '#09090b');
+        bodyGrad.addColorStop(0.6, '#27272a');
+        bodyGrad.addColorStop(1, '#3f1d2e');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(baseX, baseY - 105 + bob, 56, 46, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dorsal Spines
+        ctx.fillStyle = '#7f1d1d';
+        for (let s = 0; s < 4; s++) {
+          const sx = baseX - 38 + s * 18;
+          const sy = baseY - 138 + s * 4 + bob;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 10, sy - 22);
+          ctx.lineTo(sx + 10, sy - 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Predator Skull & Jaw
+        const headX = baseX + 44;
+        const headY = baseY - 112 + bob;
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.ellipse(headX, headY, 26, 20, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Eyes
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#ef4444';
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(headX + 12, headY - 5, 4.5, 0, Math.PI * 2);
+        ctx.arc(headX + 2, headY - 7, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Open Maw & Fangs
+        ctx.fillStyle = '#450a0a';
+        ctx.beginPath();
+        ctx.moveTo(headX + 4, headY + 4);
+        ctx.lineTo(headX + 26, headY + 2);
+        ctx.lineTo(headX + 22, headY + 16);
+        ctx.lineTo(headX + 2, headY + 13);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        for (let f = 0; f < 4; f++) {
+          const fx = headX + 7 + f * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(fx, headY + 3);
+          ctx.lineTo(fx + 2, headY + 9);
+          ctx.lineTo(fx + 4, headY + 3);
+          ctx.fill();
+        }
+
+        // Reaching Clawed Forearm
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 15;
+        ctx.beginPath();
+        ctx.moveTo(baseX + 18, baseY - 96 + bob);
+        ctx.lineTo(baseX + 58, baseY - 78 + bob - stride * 8);
+        ctx.stroke();
+
+        // Steel-like Claws
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5;
+        for (let c = -1; c <= 1; c++) {
+          ctx.beginPath();
+          ctx.moveTo(baseX + 58, baseY - 78 + bob - stride * 8 + c * 4);
+          ctx.lineTo(baseX + 74, baseY - 75 + bob - stride * 8 + c * 6);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.save();
+        if (shakeTime > 0) {
+          ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+        }
+
+        // Stormy Twilight Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#04070d');
+        sky.addColorStop(0.55, '#0f172a');
+        sky.addColorStop(1, '#1e293b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Distant Moon / Atmospheric Glow
+        const moonGrad = ctx.createRadialGradient(W * 0.78, H * 0.22, 10, W * 0.78, H * 0.22, 160);
+        moonGrad.addColorStop(0, 'rgba(226, 232, 240, 0.35)');
+        moonGrad.addColorStop(0.3, 'rgba(56, 189, 248, 0.08)');
+        moonGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = moonGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Parallax Distant City Skyline
+        const scrollSlow = (distance * 6) % 300;
+        ctx.fillStyle = '#090e1a';
+        for (let x = -scrollSlow; x < W + 300; x += 300) {
+          ctx.fillRect(x, groundY - 250, 95, 250);
+          ctx.fillRect(x + 115, groundY - 185, 130, 185);
+          // Lit windows
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.12)';
+          ctx.fillRect(x + 20, groundY - 210, 10, 14);
+          ctx.fillRect(x + 55, groundY - 160, 10, 14);
+          ctx.fillRect(x + 145, groundY - 140, 12, 12);
+          ctx.fillStyle = '#090e1a';
+        }
+
+        // Parallax Highway Streetlights & Guardrails
+        const scrollMid = (distance * 18) % 360;
+        for (let x = -scrollMid; x < W + 360; x += 360) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(x, groundY - 165, 6, 165);
+          ctx.fillRect(x, groundY - 165, 28, 5);
+          // Streetlight cone
+          const cone = ctx.createLinearGradient(x + 22, groundY - 160, x + 22, groundY);
+          cone.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
+          cone.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(x + 16, groundY - 160);
+          ctx.lineTo(x + 28, groundY - 160);
+          ctx.lineTo(x + 85, groundY);
+          ctx.lineTo(x - 40, groundY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Asphalt Highway Ground
+        const roadGrad = ctx.createLinearGradient(0, groundY, 0, H);
+        roadGrad.addColorStop(0, '#1e293b');
+        roadGrad.addColorStop(0.15, '#0f172a');
+        roadGrad.addColorStop(1, '#05080f');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, groundY, W, H - groundY);
+
+        // Road curb & dashed lane markings
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, groundY, W, 4);
+        const scrollFast = (distance * 28) % 110;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+        for (let x = -scrollFast; x < W; x += 110) {
+          ctx.fillRect(x, groundY + 28, 52, 5);
+        }
+
+        if (state === 'PLAYING' || state === 'GAMEOVER') {
+          // Draw Pickups (Realistic Weapons & Medkits)
+          pickups.forEach((pk) => {
+            const py = pk.y + Math.sin(pk.bob) * 6;
+            ctx.save();
+            // Subtle ground/air aura
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.beginPath();
+            ctx.arc(pk.x + 18, py + 15, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (pk.kind === 'heart') {
+              // First-Aid Medkit Box
+              ctx.fillStyle = '#f8fafc';
+              ctx.beginPath();
+              ctx.roundRect(pk.x + 4, py + 4, 28, 22, 4);
+              ctx.fill();
+              ctx.fillStyle = '#dc2626';
+              ctx.fillRect(pk.x + 15, py + 8, 6, 14);
+              ctx.fillRect(pk.x + 11, py + 12, 14, 6);
+            } else {
+              drawWeaponModel(ctx, pk.kind, pk.x + 14, py + 16, 1.15, -0.2);
+            }
+            ctx.restore();
+          });
+
+          // Draw Realistic Obstacles
+          obstacles.forEach((ob) => {
+            if (ob.type === 'barrier') {
+              // Concrete Jersey Highway Barrier with Hazard Stripes
+              ctx.fillStyle = '#64748b';
+              ctx.beginPath();
+              ctx.moveTo(ob.x + 8, ob.y);
+              ctx.lineTo(ob.x + ob.w - 8, ob.y);
+              ctx.lineTo(ob.x + ob.w, ob.y + ob.h);
+              ctx.lineTo(ob.x, ob.y + ob.h);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = '#ea580c';
+              ctx.fillRect(ob.x + 5, ob.y + 12, ob.w - 10, 8);
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(ob.x + 14, ob.y + 12, 10, 8);
+            } else if (ob.type === 'trap') {
+              // Serrated Steel Bear Trap
+              ctx.fillStyle = '#334155';
+              ctx.fillRect(ob.x + 4, groundY - 4, ob.w - 8, 4);
+              ctx.fillStyle = ob.triggered ? '#dc2626' : '#94a3b8';
+              ctx.beginPath();
+              ctx.moveTo(ob.x + 2, groundY - 2);
+              ctx.lineTo(ob.x + 10, ob.y);
+              ctx.lineTo(ob.x + 18, groundY - 4);
+              ctx.lineTo(ob.x + 24, ob.y - 2);
+              ctx.lineTo(ob.x + 30, groundY - 4);
+              ctx.lineTo(ob.x + 38, ob.y);
+              ctx.lineTo(ob.x + ob.w - 2, groundY - 2);
+              ctx.closePath();
+              ctx.fill();
+            } else if (ob.type === 'beam') {
+              // Heavy Steel Industrial Girder + Warning Beacon
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+              ctx.fillStyle = '#475569';
+              ctx.fillRect(ob.x, ob.y, ob.w, 6);
+              ctx.fillRect(ob.x, ob.y + ob.h - 6, ob.w, 6);
+              ctx.fillStyle = '#ef4444';
+              ctx.beginPath();
+              ctx.arc(ob.x + ob.w / 2, ob.y + ob.h / 2, 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+
+          // Draw Enemies
+          enemies.forEach(drawEnemy);
+
+          // Draw Projectiles
+          projectiles.forEach((pr) => {
+            ctx.save();
+            if (pr.type === 'bullet') {
+              // Brass/Tracer Bullet Trail
+              const grad = ctx.createLinearGradient(pr.x - 18, pr.y, pr.x + pr.w, pr.y);
+              grad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+              grad.addColorStop(1, '#fef08a');
+              ctx.fillStyle = grad;
+              ctx.fillRect(pr.x - 18, pr.y, pr.w + 18, pr.h);
+            } else {
+              // Hunting Arrow with Fletching & Steel Tip
+              ctx.strokeStyle = '#a16207';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(pr.x, pr.y);
+              ctx.lineTo(pr.x + pr.w, pr.y);
+              ctx.stroke();
+              // Fletching
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(pr.x, pr.y - 2.5, 7, 5);
+              // Broadhead
+              ctx.fillStyle = '#e2e8f0';
+              ctx.beginPath();
+              ctx.moveTo(pr.x + pr.w + 6, pr.y);
+              ctx.lineTo(pr.x + pr.w - 2, pr.y - 3.5);
+              ctx.lineTo(pr.x + pr.w - 2, pr.y + 3.5);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+
+          // Draw Muzzle Flashes
+          muzzleFlashes.forEach((mf) => {
+            ctx.save();
+            ctx.fillStyle = '#fef08a';
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(mf.x, mf.y, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // Draw Steel Sword Slash Arcs
+          slashEffects.forEach((sl) => {
+            ctx.save();
+            const grad = ctx.createRadialGradient(sl.x, sl.y, 20, sl.x, sl.y, 76);
+            grad.addColorStop(0, 'rgba(226, 232, 240, 0)');
+            grad.addColorStop(1, 'rgba(248, 250, 252, ' + sl.timer * 4.5 + ')');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(sl.x, sl.y, 70, -Math.PI * 0.45, Math.PI * 0.45);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          // Draw Human Player
+          drawHumanPlayer(player);
+
+          // Draw Unstoppable Chaser Monster
+          drawChaserMonster(monster);
+
+          // Draw Particles
+          particles.forEach((pt) => {
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+          });
+        }
+
+        // Atmospheric Rain Overlay
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let r of rain) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - r.len * 0.35, r.y + r.len);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function loop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
