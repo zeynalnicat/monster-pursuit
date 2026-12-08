@@ -2,133 +2,257 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monster PURSUIT — Realistic 2D Survival Runner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APEX PURSUIT — Responsive 2D Survival Runner</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    body {
+    html, body {
       background: #06080c;
       color: #e2e8f0;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       overflow: hidden;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
+      touch-action: none;
+      overscroll-behavior: none;
+      position: fixed;
+      inset: 0;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
+
+    /* HUD */
     #hud {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
-      padding: 18px 28px;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       pointer-events: none;
-      z-index: 10;
+      z-index: 15;
+      gap: 8px;
     }
     .hud-left, .hud-right {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .hearts {
       display: flex;
-      gap: 6px;
-      font-size: 24px;
+      gap: 4px;
+      font-size: clamp(18px, 4vw, 24px);
       filter: drop-shadow(0 2px 6px rgba(220, 38, 38, 0.6));
     }
     .heart.lost {
       opacity: 0.2;
       filter: grayscale(1);
     }
+
+    /* Interactive Tappable Weapon Slots */
     .slots {
       display: flex;
-      gap: 12px;
+      gap: 8px;
+      pointer-events: auto;
     }
     .slot {
-      width: 124px;
-      padding: 8px 12px;
-      background: rgba(10, 15, 26, 0.85);
+      min-width: 96px;
+      padding: 6px 10px;
+      background: rgba(10, 15, 26, 0.86);
       border: 2px solid #334155;
       border-radius: 10px;
       backdrop-filter: blur(8px);
-      transition: all 0.15s ease;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .slot:active {
+      transform: scale(0.95);
     }
     .slot.active {
       border-color: #38bdf8;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
-      transform: translateY(-2px);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
     }
     .slot-key {
-      font-size: 11px;
+      font-size: 10px;
       color: #94a3b8;
       font-weight: 700;
     }
     .slot-name {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: #f8fafc;
-      margin-top: 2px;
+      margin-top: 1px;
     }
     .slot-ammo {
-      font-size: 11px;
+      font-size: 10px;
       color: #38bdf8;
-      margin-top: 2px;
+      margin-top: 1px;
     }
+
     .stats-box {
-      background: rgba(10, 15, 26, 0.85);
+      background: rgba(10, 15, 26, 0.86);
       border: 1px solid #1e293b;
-      padding: 10px 18px;
+      padding: 8px 12px;
       border-radius: 10px;
       text-align: right;
       backdrop-filter: blur(8px);
     }
     .stat-row {
-      font-size: 14px;
+      font-size: clamp(11px, 2.6vw, 14px);
       font-weight: 600;
       color: #cbd5e1;
+      line-height: 1.35;
     }
     .stat-row span {
       color: #38bdf8;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
+
+    /* Portrait Hint Pill */
+    #portrait-hint {
+      display: none;
+      font-size: 10px;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid #334155;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-align: center;
+      margin-top: 4px;
+    }
+    @media (max-width: 768px) and (orientation: portrait) {
+      #portrait-hint {
+        display: inline-block;
+      }
+    }
+
+    /* Trap Warning */
     #trap-prompt {
       position: fixed;
-      top: 30%;
+      top: 26%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background: rgba(185, 28, 28, 0.94);
+      background: rgba(185, 28, 28, 0.95);
       color: #fff;
       font-weight: 900;
-      font-size: 19px;
-      padding: 10px 24px;
+      font-size: clamp(14px, 3.8vw, 19px);
+      padding: 9px 20px;
       border-radius: 999px;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       box-shadow: 0 0 28px rgba(220, 38, 38, 0.85);
       display: none;
       pointer-events: none;
-      z-index: 15;
+      z-index: 25;
+      white-space: nowrap;
       animation: pulse 0.3s infinite alternate;
     }
     @keyframes pulse {
       from { transform: translate(-50%, -50%) scale(0.96); }
       to { transform: translate(-50%, -50%) scale(1.05); }
     }
+
+    /* Mobile Dual-Zone Touch Controls */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+    @media (pointer: coarse), (max-width: 900px) {
+      #touch-controls {
+        display: block;
+      }
+    }
+    .touch-zone-left {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .touch-row {
+      display: flex;
+      gap: 10px;
+    }
+    .touch-zone-right {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .t-btn {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.58);
+      border: 2px solid rgba(148, 163, 184, 0.38);
+      color: #f8fafc;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
+    }
+    .t-btn.pressed, .t-btn:active {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+      transform: scale(0.93);
+    }
+    .t-move {
+      width: 58px;
+      height: 54px;
+      font-size: 18px;
+    }
+    .t-action {
+      width: 72px;
+      height: 56px;
+      font-size: 12px;
+    }
+    .t-fire {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: rgba(220, 38, 38, 0.42);
+      border: 2px solid rgba(248, 113, 113, 0.65);
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+    .t-fire.pressed, .t-fire:active {
+      background: rgba(239, 68, 68, 0.72);
+      border-color: #fca5a5;
+    }
+
+    /* Overlays */
     .overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(10, 15, 28, 0.84), rgba(4, 6, 11, 0.97));
+      background: radial-gradient(circle at center, rgba(10, 15, 28, 0.88), rgba(4, 6, 11, 0.98));
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -136,38 +260,41 @@
       z-index: 50;
       pointer-events: auto;
       text-align: center;
-      padding: 24px;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      overflow-y: auto;
     }
     .overlay.hidden {
       display: none !important;
     }
     h1 {
-      font-size: clamp(36px, 6vw, 64px);
+      font-size: clamp(32px, 7vw, 62px);
       font-weight: 900;
       letter-spacing: 3px;
       background: linear-gradient(135deg, #f8fafc, #38bdf8, #ef4444);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .subtitle {
       color: #94a3b8;
-      max-width: 560px;
-      font-size: 16px;
-      line-height: 1.5;
-      margin-bottom: 26px;
+      max-width: 540px;
+      font-size: clamp(13px, 3.4vw, 16px);
+      line-height: 1.45;
+      margin-bottom: 20px;
     }
     .controls-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(200px, 1fr));
-      gap: 10px 20px;
-      background: rgba(15, 23, 42, 0.75);
+      grid-template-columns: repeat(2, minmax(145px, 1fr));
+      gap: 8px 14px;
+      background: rgba(15, 23, 42, 0.8);
       border: 1px solid #334155;
-      padding: 16px 24px;
+      padding: 14px 16px;
       border-radius: 14px;
-      margin-bottom: 28px;
+      margin-bottom: 22px;
       text-align: left;
-      font-size: 14px;
+      font-size: clamp(12px, 3vw, 14px);
+      width: 100%;
+      max-width: 480px;
     }
     .key-badge {
       display: inline-block;
@@ -175,17 +302,17 @@
       border: 1px solid #475569;
       color: #38bdf8;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
-      margin-right: 6px;
-      font-size: 12px;
+      margin-right: 5px;
+      font-size: 11px;
     }
     .btn {
       background: linear-gradient(135deg, #0284c7, #1d4ed8);
       color: #fff;
       border: none;
-      padding: 16px 44px;
-      font-size: 18px;
+      padding: 15px 40px;
+      font-size: clamp(16px, 4vw, 18px);
       font-weight: 800;
       letter-spacing: 1.5px;
       border-radius: 12px;
@@ -198,23 +325,36 @@
       transform: translateY(-2px);
       box-shadow: 0 14px 30px rgba(56, 189, 248, 0.6);
     }
+    @media (max-width: 480px) {
+      .slot {
+        min-width: 82px;
+        padding: 5px 8px;
+      }
+      .slot-name {
+        font-size: 12px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
 
   <canvas id="gameCanvas"></canvas>
 
+  <!-- HUD -->
   <div id="hud">
     <div class="hud-left">
       <div class="hearts" id="hearts-container"></div>
       <div class="slots">
-        <div class="slot active" id="slot-0">
-          <div class="slot-key">[1] SLOT 1</div>
+        <div class="slot active" id="slot-0" role="button" tabindex="0">
+          <div class="slot-key">[1] TAP SLOT 1</div>
           <div class="slot-name" id="slot-0-name">Katana</div>
           <div class="slot-ammo" id="slot-0-ammo">∞ Melee</div>
         </div>
-        <div class="slot" id="slot-1">
-          <div class="slot-key">[2] SLOT 2</div>
+        <div class="slot" id="slot-1" role="button" tabindex="0">
+          <div class="slot-key">[2] TAP SLOT 2</div>
           <div class="slot-name" id="slot-1-name">Empty</div>
           <div class="slot-ammo" id="slot-1-ammo">—</div>
         </div>
@@ -222,38 +362,58 @@
     </div>
     <div class="hud-right">
       <div class="stats-box">
-        <div class="stat-row">THREAT LEVEL: <span id="hud-level">1</span></div>
-        <div class="stat-row">DISTANCE: <span id="hud-dist">0m</span></div>
+        <div class="stat-row">LVL: <span id="hud-level">1</span></div>
+        <div class="stat-row">DIST: <span id="hud-dist">0m</span></div>
         <div class="stat-row">KILLS: <span id="hud-kills">0</span></div>
+      </div>
+      <div id="portrait-hint">↻ Rotate for wider view</div>
+    </div>
+  </div>
+
+  <div id="trap-prompt">TRAPPED! MASH JUMP / [W]!</div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls">
+    <div class="touch-zone-left">
+      <div class="touch-row">
+        <button type="button" class="t-btn t-move" id="btn-left" aria-label="Move Left">◀</button>
+        <button type="button" class="t-btn t-move" id="btn-right" aria-label="Move Right">▶</button>
+      </div>
+    </div>
+    <div class="touch-zone-right">
+      <button type="button" class="t-btn t-fire" id="btn-fire" aria-label="Attack">FIRE</button>
+      <div class="touch-row">
+        <button type="button" class="t-btn t-action" id="btn-slide" aria-label="Slide">SLIDE</button>
+        <button type="button" class="t-btn t-action" id="btn-jump" aria-label="Jump">JUMP</button>
       </div>
     </div>
   </div>
 
-  <div id="trap-prompt">TRAPPED! MASH [W] TO BREAK FREE!</div>
-
+  <!-- Start Overlay -->
   <div class="overlay" id="start-screen">
-    <h1>Monster PURSUIT</h1>
+    <h1>APEX PURSUIT</h1>
     <p class="subtitle">
-      Sprint through a storm-ravaged highway as an unstoppable biomechanical apex predator hunts you down. Jump barricades, slide under hazards, and eliminate zombies &amp; xenomorphs with realistic weaponry.
+      Outrun an unstoppable biomechanical apex predator across a storm-soaked highway. Leap barriers, slide beneath beams, and eliminate zombies &amp; aliens.
     </p>
     <div class="controls-grid">
-      <div><span class="key-badge">W</span> Jump / Escape Bear Trap</div>
-      <div><span class="key-badge">S</span> Tactical Slide / Fast Drop</div>
-      <div><span class="key-badge">A / D</span> Sprint Left / Right</div>
-      <div><span class="key-badge">SPACE</span> Strike / Fire Weapon</div>
-      <div><span class="key-badge">1 / 2</span> Switch Weapon Slot</div>
+      <div><span class="key-badge">W / JUMP / SWIPE ↑</span> Jump &amp; Escape Traps</div>
+      <div><span class="key-badge">S / SLIDE / SWIPE ↓</span> Tactical Slide</div>
+      <div><span class="key-badge">A D / ◀ ▶</span> Dodge Left / Right</div>
+      <div><span class="key-badge">SPACE / FIRE</span> Attack / Shoot</div>
+      <div><span class="key-badge">1 2 / TAP SLOT</span> Switch Weapon</div>
       <div><span class="key-badge">DROPS</span> Collect Weapons &amp; Meds</div>
     </div>
     <button type="button" class="btn" id="start-btn">START RUN</button>
   </div>
 
+  <!-- Game Over Overlay -->
   <div class="overlay hidden" id="gameover-screen">
     <h1>OVERRUN</h1>
-    <p class="subtitle" id="death-reason">The APEX Behemoth caught up to you.</p>
+    <p class="subtitle" id="death-reason">The Apex Behemoth caught up to you.</p>
     <div class="controls-grid" style="grid-template-columns: repeat(3, 1fr); text-align: center;">
-      <div><div style="color:#94a3b8;font-size:12px;">DISTANCE</div><strong id="final-dist" style="font-size:22px;color:#38bdf8;">0m</strong></div>
-      <div><div style="color:#94a3b8;font-size:12px;">KILLS</div><strong id="final-kills" style="font-size:22px;color:#ef4444;">0</strong></div>
-      <div><div style="color:#94a3b8;font-size:12px;">LEVEL</div><strong id="final-level" style="font-size:22px;color:#eab308;">1</strong></div>
+      <div><div style="color:#94a3b8;font-size:11px;">DISTANCE</div><strong id="final-dist" style="font-size:20px;color:#38bdf8;">0m</strong></div>
+      <div><div style="color:#94a3b8;font-size:11px;">KILLS</div><strong id="final-kills" style="font-size:20px;color:#ef4444;">0</strong></div>
+      <div><div style="color:#94a3b8;font-size:11px;">LEVEL</div><strong id="final-level" style="font-size:20px;color:#eab308;">1</strong></div>
     </div>
     <button type="button" class="btn" id="restart-btn">RUN AGAIN</button>
   </div>
@@ -269,17 +429,42 @@
       const restartBtn = document.getElementById('restart-btn');
       const trapPrompt = document.getElementById('trap-prompt');
 
-      let W = (canvas.width = window.innerWidth);
-      let H = (canvas.height = window.innerHeight);
+      // Virtual world dimensions (scales cleanly to any phone or desktop aspect ratio)
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let worldScale = 1;
+      let W = viewW;
+      let H = viewH;
       let groundY = H - 115;
 
-      window.addEventListener('resize', () => {
-        W = canvas.width = window.innerWidth;
-        H = canvas.height = window.innerHeight;
-        groundY = H - 115;
-      });
+      function updateViewport() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // Audio Synthesizer
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Adaptive camera zoom: ensures phone portrait/landscape always shows ample horizontal runway (~760px+ virtual width)
+        const minVirtualWidth = 780;
+        const minVirtualHeight = 460;
+        worldScale = Math.min(1, viewW / minVirtualWidth, viewH / minVirtualHeight);
+
+        W = viewW / worldScale;
+        H = viewH / worldScale;
+
+        // Leave room at bottom for touch buttons on mobile devices
+        const isMobile = viewW <= 900 || ('ontouchstart' in window);
+        const bottomMargin = isMobile ? 125 : 115;
+        groundY = H - bottomMargin;
+      }
+
+      updateViewport();
+      window.addEventListener('resize', updateViewport);
+      window.addEventListener('orientationchange', () => setTimeout(updateViewport, 120));
+
+      // Safe Audio Synthesizer
       let audioCtx = null;
       function playSound(type) {
         try {
@@ -357,6 +542,7 @@
       let shakeTime = 0;
 
       const keys = {};
+      const touchState = { left: false, right: false };
 
       const WEAPONS = {
         sword: { id: 'sword', name: 'Katana', ammo: Infinity, cooldown: 0.28, color: '#cbd5e1' },
@@ -364,10 +550,9 @@
         bow: { id: 'bow', name: 'Recurve Bow', ammo: 10, cooldown: 0.35, color: '#4ade80' }
       };
 
-      // Rain particles for realism
-      const rain = Array.from({ length: 90 }, () => ({
-        x: Math.random() * W,
-        y: Math.random() * H,
+      const rain = Array.from({ length: 85 }, () => ({
+        x: Math.random() * 1600,
+        y: Math.random() * 1000,
         len: 12 + Math.random() * 14,
         speed: 650 + Math.random() * 350
       }));
@@ -384,14 +569,17 @@
       let spawnTimers = { obstacle: 0, enemy: 0, pickup: 0 };
 
       function resetGame() {
+        updateViewport();
         distance = 0;
         kills = 0;
         level = 1;
         baseSpeed = 370;
         shakeTime = 0;
+        touchState.left = false;
+        touchState.right = false;
 
         player = {
-          x: Math.min(370, W * 0.33),
+          x: Math.min(340, W * 0.34),
           y: groundY - 74,
           w: 32,
           h: 74,
@@ -411,10 +599,10 @@
         };
 
         monster = {
-          x: 65,
-          targetX: 70,
-          w: 130,
-          h: 165,
+          x: 55,
+          targetX: 60,
+          w: 125,
+          h: 160,
           anim: 0
         };
 
@@ -449,9 +637,111 @@
         gameoverScreen.classList.remove('hidden');
       }
 
+      // Unified Action Triggers (shared by Keyboard, Touch Buttons & Swipes)
+      function triggerJump() {
+        if (state !== 'PLAYING') return;
+        if (player.trapped > 0) {
+          player.trapped = Math.max(0, player.trapped - 0.35);
+          spawnParticles(player.x + 16, groundY - 10, '#facc15', 7);
+          playSound('jump');
+        } else if (player.grounded) {
+          player.vy = -740;
+          player.grounded = false;
+          player.sliding = false;
+          playSound('jump');
+          spawnParticles(player.x + 16, groundY, '#94a3b8', 8);
+        }
+      }
+
+      function triggerSlide() {
+        if (state !== 'PLAYING') return;
+        if (!player.grounded) {
+          player.vy = 820;
+        } else if (!player.sliding) {
+          player.sliding = true;
+          player.slideTimer = 0.58;
+        }
+      }
+
+      function switchSlot(slotIdx) {
+        if (state !== 'PLAYING') return;
+        player.activeSlot = slotIdx;
+        updateHUD();
+      }
+
       startBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
 
+      // Tappable HUD Weapon Slots
+      document.getElementById('slot-0').addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        switchSlot(0);
+      });
+      document.getElementById('slot-1').addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        switchSlot(1);
+      });
+
+      // Touch Buttons Setup
+      function bindHoldButton(id, onDown, onUp) {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.add('pressed');
+          onDown();
+        });
+        const release = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          if (onUp) onUp();
+        };
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('pointerleave', release);
+      }
+
+      bindHoldButton('btn-left', () => { touchState.left = true; }, () => { touchState.left = false; });
+      bindHoldButton('btn-right', () => { touchState.right = true; }, () => { touchState.right = false; });
+      bindHoldButton('btn-jump', () => { triggerJump(); });
+      bindHoldButton('btn-slide', () => { triggerSlide(); });
+      bindHoldButton('btn-fire', () => { if (state === 'PLAYING') useWeapon(); });
+
+      // Canvas Swipe Gestures (Swipe Up = Jump, Swipe Down = Slide, Tap = Fire/Escape Trap)
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swipeMoved = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'PLAYING') return;
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+        swipeMoved = false;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state !== 'PLAYING' || swipeMoved) return;
+        const dy = e.clientY - swipeStartY;
+        const dx = e.clientX - swipeStartX;
+        if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) {
+          swipeMoved = true;
+          if (dy < 0) triggerJump();
+          else triggerSlide();
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (state !== 'PLAYING') return;
+        if (!swipeMoved) {
+          if (player.trapped > 0) {
+            triggerJump();
+          } else {
+            useWeapon();
+          }
+        }
+      });
+
+      // Keyboard Controls
       window.addEventListener('keydown', (e) => {
         const code = e.code;
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
@@ -464,41 +754,16 @@
         if (state !== 'PLAYING') return;
 
         if ((code === 'KeyW' || code === 'ArrowUp') && !keys[code]) {
-          if (player.trapped > 0) {
-            player.trapped = Math.max(0, player.trapped - 0.35);
-            spawnParticles(player.x + 16, groundY - 10, '#facc15', 7);
-            playSound('jump');
-          } else if (player.grounded) {
-            player.vy = -740;
-            player.grounded = false;
-            player.sliding = false;
-            playSound('jump');
-            spawnParticles(player.x + 16, groundY, '#94a3b8', 8);
-          }
+          triggerJump();
         }
-
         if ((code === 'KeyS' || code === 'ArrowDown') && !keys[code]) {
-          if (!player.grounded) {
-            player.vy = 820;
-          } else if (!player.sliding) {
-            player.sliding = true;
-            player.slideTimer = 0.58;
-          }
+          triggerSlide();
         }
-
-        if (code === 'Digit1') {
-          player.activeSlot = 0;
-          updateHUD();
-        }
-        if (code === 'Digit2') {
-          player.activeSlot = 1;
-          updateHUD();
-        }
-
+        if (code === 'Digit1') switchSlot(0);
+        if (code === 'Digit2') switchSlot(1);
         if (code === 'Space' && !keys[code]) {
           useWeapon();
         }
-
         keys[code] = true;
       });
 
@@ -631,7 +896,6 @@
       }
 
       function update(dt) {
-        // Rain update always runs for atmosphere
         for (let r of rain) {
           r.x -= r.speed * 0.35 * dt;
           r.y += r.speed * dt;
@@ -660,8 +924,8 @@
         }
 
         let moveDir = 0;
-        if (keys['KeyA'] || keys['ArrowLeft']) moveDir -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) moveDir += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'] || touchState.left) moveDir -= 1;
+        if (keys['KeyD'] || keys['ArrowRight'] || touchState.right) moveDir += 1;
 
         if (player.trapped > 0) {
           player.trapped -= dt;
@@ -670,7 +934,7 @@
         } else {
           trapPrompt.style.display = 'none';
           player.x += moveDir * 300 * dt;
-          const anchorX = Math.min(390, W * 0.34);
+          const anchorX = Math.min(360, W * 0.35);
           if (moveDir === 0) {
             player.x += (anchorX - player.x) * 1.8 * dt;
           }
@@ -691,8 +955,8 @@
         player.runCycle += dt * (worldSpeed * 0.036);
 
         monster.anim += dt * 8.5;
-        const dangerOffset = player.hp <= 2 ? 38 : 0;
-        monster.targetX = 50 + dangerOffset + Math.sin(monster.anim * 0.45) * 14;
+        const dangerOffset = player.hp <= 2 ? 36 : 0;
+        monster.targetX = 45 + dangerOffset + Math.sin(monster.anim * 0.45) * 14;
         monster.x += (monster.targetX - monster.x) * 3 * dt;
 
         if (player.x <= monster.x + monster.w - 22) {
@@ -878,8 +1142,6 @@
         ctx.scale(scale, scale);
 
         if (type === 'pistol') {
-          // Tactical 9mm Semi-Auto Pistol
-          // Grip
           ctx.fillStyle = '#1e293b';
           ctx.beginPath();
           ctx.moveTo(-4, 0);
@@ -888,34 +1150,32 @@
           ctx.lineTo(-6, 12);
           ctx.closePath();
           ctx.fill();
-          // Trigger guard
+
           ctx.strokeStyle = '#334155';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(2, 0, 5, 5);
-          // Slide & Barrel
+
           const metalGrad = ctx.createLinearGradient(0, -6, 0, 1);
           metalGrad.addColorStop(0, '#94a3b8');
           metalGrad.addColorStop(0.5, '#475569');
           metalGrad.addColorStop(1, '#1e293b');
           ctx.fillStyle = metalGrad;
           ctx.fillRect(-5, -6, 24, 6);
-          // Muzzle tip & sights
+
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(19, -5, 2, 4);
           ctx.fillRect(-4, -8, 2, 2);
           ctx.fillRect(16, -8, 2, 2);
         } else if (type === 'sword') {
-          // Steel Katana with Wrapped Hilt & Tsuba Guard
-          // Hilt (Tsuka)
           ctx.fillStyle = '#1e1b4b';
           ctx.fillRect(-12, -2, 12, 4);
           ctx.strokeStyle = '#94a3b8';
           ctx.lineWidth = 1;
           ctx.strokeRect(-12, -2, 12, 4);
-          // Guard (Tsuba)
+
           ctx.fillStyle = '#d97706';
           ctx.fillRect(0, -5, 3, 10);
-          // Curved Steel Blade
+
           const bladeGrad = ctx.createLinearGradient(3, -3, 3, 3);
           bladeGrad.addColorStop(0, '#f8fafc');
           bladeGrad.addColorStop(0.6, '#94a3b8');
@@ -929,7 +1189,6 @@
           ctx.closePath();
           ctx.fill();
         } else if (type === 'bow') {
-          // Compound / Recurve Hunting Bow
           ctx.strokeStyle = '#78350f';
           ctx.lineWidth = 3.5;
           ctx.beginPath();
@@ -938,7 +1197,6 @@
           ctx.quadraticCurveTo(14, 10, -2, 22);
           ctx.stroke();
 
-          // Riser grip
           ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 4;
           ctx.beginPath();
@@ -946,7 +1204,6 @@
           ctx.lineTo(7, 6);
           ctx.stroke();
 
-          // Bowstring
           ctx.strokeStyle = '#e2e8f0';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -954,14 +1211,13 @@
           ctx.lineTo(-2, 22);
           ctx.stroke();
 
-          // Nocked Arrow
           ctx.strokeStyle = '#a16207';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(-4, 0);
           ctx.lineTo(22, 0);
           ctx.stroke();
-          // Steel Broadhead
+
           ctx.fillStyle = '#cbd5e1';
           ctx.beginPath();
           ctx.moveTo(26, 0);
@@ -980,7 +1236,6 @@
         const cx = p.x + p.w / 2;
         const bottomY = p.y + p.h;
 
-        // Ground shadow
         if (p.grounded) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
           ctx.beginPath();
@@ -989,11 +1244,9 @@
         }
 
         if (p.sliding) {
-          // Tactical Low Slide Pose
           ctx.translate(cx, bottomY - 14);
           ctx.rotate(-0.35);
 
-          // Extended Legs
           ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 8;
           ctx.lineCap = 'round';
@@ -1002,17 +1255,14 @@
           ctx.lineTo(24, 8);
           ctx.stroke();
 
-          // Tactical Boots
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(21, 3, 9, 7);
 
-          // Torso (Jacket)
           ctx.fillStyle = '#334155';
           ctx.beginPath();
           ctx.roundRect(-22, -6, 22, 13, 5);
           ctx.fill();
 
-          // Head & Hair
           ctx.fillStyle = '#eab38f';
           ctx.beginPath();
           ctx.arc(-26, -4, 7.5, 0, Math.PI * 2);
@@ -1022,7 +1272,6 @@
           ctx.arc(-27, -6, 7.5, Math.PI * 0.8, Math.PI * 2.1);
           ctx.fill();
 
-          // Held Weapon
           const activeW = p.slots[p.activeSlot];
           if (activeW) {
             drawWeaponModel(ctx, activeW.id, 6, -4, 1, 0.35);
@@ -1031,7 +1280,6 @@
           return;
         }
 
-        // Standing / Running Articulated Human
         const stride = p.grounded ? Math.sin(p.runCycle) : 0.65;
         const bob = p.grounded ? Math.abs(Math.cos(p.runCycle)) * 4 : 0;
         const hipX = cx;
@@ -1042,7 +1290,6 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Helper for articulated limb
         function drawLimb(x1, y1, angle1, len1, angle2, len2, color, width) {
           const kx = x1 + Math.sin(angle1) * len1;
           const ky = y1 + Math.cos(angle1) * len1;
@@ -1059,15 +1306,12 @@
           return { x: fx, y: fy };
         }
 
-        // Back Arm
         drawLimb(shoulderX, shoulderY, -stride * 0.75, 13, 0.6, 12, '#9a6b4c', 5.5);
 
-        // Back Leg (Cargo Pants)
         const backFoot = drawLimb(hipX, hipY, -stride * 0.85, 16, -Math.max(0, -stride) * 0.9 - 0.2, 16, '#1e293b', 7.5);
         ctx.fillStyle = '#090d16';
         ctx.fillRect(backFoot.x - 3, backFoot.y - 2, 9, 5);
 
-        // Torso (Tactical Jacket + Backpack)
         ctx.fillStyle = '#1e293b';
         ctx.beginPath();
         ctx.roundRect(hipX - 13, shoulderY + 2, 8, 20, 3);
@@ -1081,12 +1325,10 @@
         ctx.roundRect(hipX - 7, shoulderY - 2, 16, 27, 5);
         ctx.fill();
 
-        // Front Leg
         const frontFoot = drawLimb(hipX, hipY, stride * 0.85, 16, -Math.max(0, stride) * 0.9 - 0.2, 16, '#334155', 7.5);
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(frontFoot.x - 3, frontFoot.y - 2, 9, 5);
 
-        // Head & Neck
         ctx.fillStyle = '#d49a73';
         ctx.fillRect(shoulderX - 2, shoulderY - 6, 5, 6);
         ctx.fillStyle = '#eab38f';
@@ -1094,7 +1336,6 @@
         ctx.arc(shoulderX + 2, shoulderY - 12, 8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Hair & Eye detail
         ctx.fillStyle = '#1c1917';
         ctx.beginPath();
         ctx.arc(shoulderX + 1, shoulderY - 14, 8.2, Math.PI * 0.85, Math.PI * 2.15);
@@ -1102,7 +1343,6 @@
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(shoulderX + 6, shoulderY - 13, 2.5, 2);
 
-        // Front Arm + Equipped Weapon
         const activeW = p.slots[p.activeSlot];
         let armAngle = stride * 0.55;
         let foreAngle = 0.75;
@@ -1134,7 +1374,6 @@
         const bottomY = en.y + en.h;
         const step = Math.sin(en.anim) * 0.5;
 
-        // Ground shadow
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
         ctx.beginPath();
         ctx.ellipse(cx, groundY + 2, 18, 4.5, 0, 0, Math.PI * 2);
@@ -1145,11 +1384,9 @@
         }
 
         if (en.type === 'zombie') {
-          // Shambling Decayed Humanoid Zombie
           ctx.strokeStyle = '#3f6212';
           ctx.lineWidth = 7;
           ctx.lineCap = 'round';
-          // Legs
           ctx.beginPath();
           ctx.moveTo(cx, bottomY - 30);
           ctx.lineTo(cx - 8 + step * 10, bottomY);
@@ -1157,13 +1394,11 @@
           ctx.lineTo(cx + 8 - step * 10, bottomY);
           ctx.stroke();
 
-          // Tattered Coat Torso
           ctx.fillStyle = '#365314';
           ctx.beginPath();
           ctx.roundRect(cx - 9, bottomY - 56, 18, 28, 4);
           ctx.fill();
 
-          // Outstretched Zombie Arms
           ctx.strokeStyle = '#65a30d';
           ctx.lineWidth = 5;
           ctx.beginPath();
@@ -1171,7 +1406,6 @@
           ctx.lineTo(cx - 22, bottomY - 46 + Math.sin(en.anim) * 3);
           ctx.stroke();
 
-          // Head
           ctx.fillStyle = '#84cc16';
           ctx.beginPath();
           ctx.arc(cx - 3, bottomY - 63, 7.5, 0, Math.PI * 2);
@@ -1179,8 +1413,6 @@
           ctx.fillStyle = '#fef08a';
           ctx.fillRect(cx - 8, bottomY - 65, 3, 2.5);
         } else {
-          // Sleek Biomechanical Xenomorph Alien
-          // Segmented Tail
           ctx.strokeStyle = '#064e3b';
           ctx.lineWidth = 4;
           ctx.beginPath();
@@ -1188,7 +1420,6 @@
           ctx.quadraticCurveTo(cx + 26, bottomY - 40 + Math.sin(en.anim) * 8, cx + 32, bottomY - 22);
           ctx.stroke();
 
-          // Digitigrade Legs
           ctx.strokeStyle = '#047857';
           ctx.lineWidth = 6;
           ctx.beginPath();
@@ -1198,19 +1429,16 @@
           ctx.lineTo(cx + 10 - step * 12, bottomY);
           ctx.stroke();
 
-          // Exoskeleton Torso
           ctx.fillStyle = '#065f46';
           ctx.beginPath();
           ctx.ellipse(cx - 2, bottomY - 42, 9, 16, -0.25, 0, Math.PI * 2);
           ctx.fill();
 
-          // Elongated Alien Skull
           ctx.fillStyle = '#10b981';
           ctx.beginPath();
           ctx.ellipse(cx - 6, bottomY - 60, 13, 6, -0.2, 0, Math.PI * 2);
           ctx.fill();
 
-          // Glowing Crimson Visor/Eye
           ctx.fillStyle = '#f43f5e';
           ctx.beginPath();
           ctx.arc(cx - 13, bottomY - 59, 2.5, 0, Math.PI * 2);
@@ -1226,13 +1454,11 @@
         const baseX = m.x + m.w * 0.5;
         const baseY = groundY;
 
-        // Ground shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
         ctx.beginPath();
         ctx.ellipse(baseX, groundY + 4, 72, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Massive Muscular Legs
         ctx.strokeStyle = '#18181b';
         ctx.lineWidth = 22;
         ctx.lineCap = 'round';
@@ -1243,7 +1469,6 @@
         ctx.lineTo(baseX + 25 - stride * 24, baseY - 4);
         ctx.stroke();
 
-        // Hulking Hunched Torso with Dorsal Spines
         const bodyGrad = ctx.createLinearGradient(m.x, baseY - 165, m.x + m.w, baseY - 50);
         bodyGrad.addColorStop(0, '#09090b');
         bodyGrad.addColorStop(0.6, '#27272a');
@@ -1253,7 +1478,6 @@
         ctx.ellipse(baseX, baseY - 105 + bob, 56, 46, 0.25, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dorsal Spines
         ctx.fillStyle = '#7f1d1d';
         for (let s = 0; s < 4; s++) {
           const sx = baseX - 38 + s * 18;
@@ -1266,7 +1490,6 @@
           ctx.fill();
         }
 
-        // Predator Skull & Jaw
         const headX = baseX + 44;
         const headY = baseY - 112 + bob;
         ctx.fillStyle = '#18181b';
@@ -1274,7 +1497,6 @@
         ctx.ellipse(headX, headY, 26, 20, 0.15, 0, Math.PI * 2);
         ctx.fill();
 
-        // Glowing Eyes
         ctx.shadowBlur = 16;
         ctx.shadowColor = '#ef4444';
         ctx.fillStyle = '#ef4444';
@@ -1284,7 +1506,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Open Maw & Fangs
         ctx.fillStyle = '#450a0a';
         ctx.beginPath();
         ctx.moveTo(headX + 4, headY + 4);
@@ -1304,7 +1525,6 @@
           ctx.fill();
         }
 
-        // Reaching Clawed Forearm
         ctx.strokeStyle = '#27272a';
         ctx.lineWidth = 15;
         ctx.beginPath();
@@ -1312,7 +1532,6 @@
         ctx.lineTo(baseX + 58, baseY - 78 + bob - stride * 8);
         ctx.stroke();
 
-        // Steel-like Claws
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 2.5;
         for (let c = -1; c <= 1; c++) {
@@ -1327,11 +1546,13 @@
 
       function draw() {
         ctx.save();
+        // Apply responsive camera scale
+        ctx.scale(worldScale, worldScale);
+
         if (shakeTime > 0) {
           ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
         }
 
-        // Stormy Twilight Sky
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         sky.addColorStop(0, '#04070d');
         sky.addColorStop(0.55, '#0f172a');
@@ -1339,7 +1560,6 @@
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, H);
 
-        // Distant Moon / Atmospheric Glow
         const moonGrad = ctx.createRadialGradient(W * 0.78, H * 0.22, 10, W * 0.78, H * 0.22, 160);
         moonGrad.addColorStop(0, 'rgba(226, 232, 240, 0.35)');
         moonGrad.addColorStop(0.3, 'rgba(56, 189, 248, 0.08)');
@@ -1347,13 +1567,11 @@
         ctx.fillStyle = moonGrad;
         ctx.fillRect(0, 0, W, H);
 
-        // Parallax Distant City Skyline
         const scrollSlow = (distance * 6) % 300;
         ctx.fillStyle = '#090e1a';
         for (let x = -scrollSlow; x < W + 300; x += 300) {
           ctx.fillRect(x, groundY - 250, 95, 250);
           ctx.fillRect(x + 115, groundY - 185, 130, 185);
-          // Lit windows
           ctx.fillStyle = 'rgba(250, 204, 21, 0.12)';
           ctx.fillRect(x + 20, groundY - 210, 10, 14);
           ctx.fillRect(x + 55, groundY - 160, 10, 14);
@@ -1361,13 +1579,11 @@
           ctx.fillStyle = '#090e1a';
         }
 
-        // Parallax Highway Streetlights & Guardrails
         const scrollMid = (distance * 18) % 360;
         for (let x = -scrollMid; x < W + 360; x += 360) {
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(x, groundY - 165, 6, 165);
           ctx.fillRect(x, groundY - 165, 28, 5);
-          // Streetlight cone
           const cone = ctx.createLinearGradient(x + 22, groundY - 160, x + 22, groundY);
           cone.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
           cone.addColorStop(1, 'rgba(254, 240, 138, 0)');
@@ -1381,7 +1597,6 @@
           ctx.fill();
         }
 
-        // Asphalt Highway Ground
         const roadGrad = ctx.createLinearGradient(0, groundY, 0, H);
         roadGrad.addColorStop(0, '#1e293b');
         roadGrad.addColorStop(0.15, '#0f172a');
@@ -1389,7 +1604,6 @@
         ctx.fillStyle = roadGrad;
         ctx.fillRect(0, groundY, W, H - groundY);
 
-        // Road curb & dashed lane markings
         ctx.fillStyle = '#475569';
         ctx.fillRect(0, groundY, W, 4);
         const scrollFast = (distance * 28) % 110;
@@ -1399,18 +1613,15 @@
         }
 
         if (state === 'PLAYING' || state === 'GAMEOVER') {
-          // Draw Pickups (Realistic Weapons & Medkits)
           pickups.forEach((pk) => {
             const py = pk.y + Math.sin(pk.bob) * 6;
             ctx.save();
-            // Subtle ground/air aura
             ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
             ctx.beginPath();
             ctx.arc(pk.x + 18, py + 15, 22, 0, Math.PI * 2);
             ctx.fill();
 
             if (pk.kind === 'heart') {
-              // First-Aid Medkit Box
               ctx.fillStyle = '#f8fafc';
               ctx.beginPath();
               ctx.roundRect(pk.x + 4, py + 4, 28, 22, 4);
@@ -1424,10 +1635,8 @@
             ctx.restore();
           });
 
-          // Draw Realistic Obstacles
           obstacles.forEach((ob) => {
             if (ob.type === 'barrier') {
-              // Concrete Jersey Highway Barrier with Hazard Stripes
               ctx.fillStyle = '#64748b';
               ctx.beginPath();
               ctx.moveTo(ob.x + 8, ob.y);
@@ -1442,7 +1651,6 @@
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(ob.x + 14, ob.y + 12, 10, 8);
             } else if (ob.type === 'trap') {
-              // Serrated Steel Bear Trap
               ctx.fillStyle = '#334155';
               ctx.fillRect(ob.x + 4, groundY - 4, ob.w - 8, 4);
               ctx.fillStyle = ob.triggered ? '#dc2626' : '#94a3b8';
@@ -1457,7 +1665,6 @@
               ctx.closePath();
               ctx.fill();
             } else if (ob.type === 'beam') {
-              // Heavy Steel Industrial Girder + Warning Beacon
               ctx.fillStyle = '#1e293b';
               ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
               ctx.fillStyle = '#475569';
@@ -1470,31 +1677,27 @@
             }
           });
 
-          // Draw Enemies
           enemies.forEach(drawEnemy);
 
-          // Draw Projectiles
           projectiles.forEach((pr) => {
             ctx.save();
             if (pr.type === 'bullet') {
-              // Brass/Tracer Bullet Trail
               const grad = ctx.createLinearGradient(pr.x - 18, pr.y, pr.x + pr.w, pr.y);
               grad.addColorStop(0, 'rgba(250, 204, 21, 0)');
               grad.addColorStop(1, '#fef08a');
               ctx.fillStyle = grad;
               ctx.fillRect(pr.x - 18, pr.y, pr.w + 18, pr.h);
             } else {
-              // Hunting Arrow with Fletching & Steel Tip
               ctx.strokeStyle = '#a16207';
               ctx.lineWidth = 2;
               ctx.beginPath();
               ctx.moveTo(pr.x, pr.y);
               ctx.lineTo(pr.x + pr.w, pr.y);
               ctx.stroke();
-              // Fletching
+
               ctx.fillStyle = '#ef4444';
               ctx.fillRect(pr.x, pr.y - 2.5, 7, 5);
-              // Broadhead
+
               ctx.fillStyle = '#e2e8f0';
               ctx.beginPath();
               ctx.moveTo(pr.x + pr.w + 6, pr.y);
@@ -1506,7 +1709,6 @@
             ctx.restore();
           });
 
-          // Draw Muzzle Flashes
           muzzleFlashes.forEach((mf) => {
             ctx.save();
             ctx.fillStyle = '#fef08a';
@@ -1518,7 +1720,6 @@
             ctx.restore();
           });
 
-          // Draw Steel Sword Slash Arcs
           slashEffects.forEach((sl) => {
             ctx.save();
             const grad = ctx.createRadialGradient(sl.x, sl.y, 20, sl.x, sl.y, 76);
@@ -1532,20 +1733,15 @@
             ctx.restore();
           });
 
-          // Draw Human Player
           drawHumanPlayer(player);
-
-          // Draw Unstoppable Chaser Monster
           drawChaserMonster(monster);
 
-          // Draw Particles
           particles.forEach((pt) => {
             ctx.fillStyle = pt.color;
             ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
           });
         }
 
-        // Atmospheric Rain Overlay
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
         ctx.lineWidth = 1;
         ctx.beginPath();
