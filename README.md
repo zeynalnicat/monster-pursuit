@@ -5,6 +5,8 @@ Monster PURSUIT — Game Description
 Overview
 Monster PURSUIT is a high-intensity, 2D horizontal survival runner set along a storm-soaked highway. Hunted relentlessly by a towering biomechanical predator, you must sprint, leap, slide, and fight through escalating waves of zombies and aliens while scavenging weapons and medical supplies to stay alive.
 
+Go and Play : https://monster-pursuit.vercel.app/
+
 Core Gameplay & Mechanics
 Relentless Pursuit: An unstoppable apex predator stalks you from behind. Slowing down, taking hits, or getting caught in hazards lets the monster close the gap—if it catches you, your run ends immediately.
 
